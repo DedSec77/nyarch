@@ -43,9 +43,9 @@ export function initials(name: string): string {
 }
 
 /**
- * Извлекает несколько доминантных цветов из изображения/гифки (по текущему кадру).
- * Работает через canvas; требует CORS-доступа (Supabase storage его отдаёт).
- * Возвращает массив hex-цветов, отсортированных по частоте, или null при ошибке.
+ * Extracts a few dominant colors from an image/gif (current frame).
+ * Uses a canvas; requires CORS access (Supabase storage provides it).
+ * Returns an array of hex colors sorted by frequency, or null on error.
  */
 export function extractPalette(url: string, count = 4): Promise<string[] | null> {
   return new Promise((resolve) => {
@@ -62,7 +62,7 @@ export function extractPalette(url: string, count = 4): Promise<string[] | null>
         if (!ctx) return resolve(null)
         ctx.drawImage(img, 0, 0, w, h)
         const { data } = ctx.getImageData(0, 0, w, h)
-        // бининг цветов в сетку 32, игнорируя прозрачные/почти-чёрные/почти-белые
+        // bin colors into a 32-step grid, ignoring transparent/near-black/near-white
         const bins = new Map<string, { r: number; g: number; b: number; n: number }>()
         for (let i = 0; i < data.length; i += 4) {
           const a = data[i + 3]
@@ -72,7 +72,7 @@ export function extractPalette(url: string, count = 4): Promise<string[] | null>
             b = data[i + 2]
           const max = Math.max(r, g, b),
             min = Math.min(r, g, b)
-          if (max < 28 || min > 232) continue // отбрасываем чёрное/белое
+          if (max < 28 || min > 232) continue // drop black/white
           const key = `${r >> 5}-${g >> 5}-${b >> 5}`
           const e = bins.get(key)
           if (e) {

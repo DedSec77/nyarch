@@ -58,7 +58,7 @@ export function MessagesPage() {
         <div className="flex-1 overflow-y-auto p-1.5">
           {conversations.length === 0 ? (
             <p className="p-4 text-center text-xs text-ink-faint">
-              Нет диалогов. Напишите кому-нибудь из{' '}
+              No conversations yet. Message someone from your{' '}
               <Link to="/friends" className="link">friends</Link>.
             </p>
           ) : (
@@ -84,9 +84,9 @@ export function MessagesPage() {
                   <p className="truncate text-xs text-ink-faint">
                     {c.last_message
                       ? c.last_message.is_gif
-                        ? '🎞 GIF'
+                        ? 'GIF'
                         : c.last_message.image_url && !c.last_message.body
-                          ? '🖼 фото'
+                          ? 'photo'
                           : c.last_message.body
                       : '@' + c.other?.username}
                   </p>
@@ -115,7 +115,7 @@ export function MessagesPage() {
           <div className="flex flex-1 items-center justify-center text-center text-sm text-ink-faint">
             <div>
               <p className="text-neon-green">$ select a conversation</p>
-              <p className="mt-1">← выберите диалог слева</p>
+              <p className="mt-1">← pick a conversation on the left</p>
             </div>
           </div>
         )}

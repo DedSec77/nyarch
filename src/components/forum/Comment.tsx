@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Comment as CommentType } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 import { VoteControl } from '@/components/ui/VoteControl'
 import { timeAgo } from '@/lib/utils'
 import { castVote } from '@/lib/api'
@@ -10,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 interface CommentProps {
   comment: CommentType
   depth: number
-  onReply: (parentId: string, body: string) => Promise<void>
+  onReply: (parentId: string, body: string, imageFile?: File | null) => Promise<void>
   onVoteLocal: (commentId: string, v: -1 | 1) => void
 }
 
@@ -22,6 +23,8 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
   const [text, setText] = useState('')
   const [collapsed, setCollapsed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [image, setImage] = useState<{ file: File; preview: string } | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const accent = DEPTH_COLORS[depth % DEPTH_COLORS.length]
 
@@ -32,11 +35,12 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
   }
 
   async function send() {
-    if (!text.trim()) return
+    if (!text.trim() && !image) return
     setBusy(true)
-    await onReply(comment.id, text.trim())
+    await onReply(comment.id, text, image?.file ?? null)
     setBusy(false)
     setText('')
+    setImage(null)
     setReplying(false)
   }
 
@@ -63,7 +67,17 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
 
         {!collapsed && (
           <>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{comment.body}</p>
+            {comment.body && (
+              <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{comment.body}</p>
+            )}
+            {comment.image_url && (
+              <img
+                src={comment.image_url}
+                alt=""
+                className="mt-1.5 max-h-72 rounded-md border border-term-700/60 object-contain"
+                loading="lazy"
+              />
+            )}
             <div className="mt-1 flex items-center gap-3 text-xs text-ink-faint">
               <VoteControl
                 score={comment.score ?? 0}
@@ -73,8 +87,8 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
                 disabled={!user}
               />
               {user && (
-                <button onClick={() => setReplying((r) => !r)} className="hover:text-neon-cyan">
-                  ↳ reply
+                <button onClick={() => setReplying((r) => !r)} className="flex items-center gap-1 hover:text-neon-cyan">
+                  <Icon name="reply" size={13} /> reply
                 </button>
               )}
             </div>
@@ -87,12 +101,40 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   className="input resize-y text-sm"
-                  placeholder="ответ…"
+                  placeholder="reply…"
                 />
+                {image && (
+                  <div className="relative mt-1.5 inline-block">
+                    <img src={image.preview} alt="" className="max-h-32 rounded-md border border-term-700/60" />
+                    <button
+                      onClick={() => setImage(null)}
+                      className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border border-neon-red/50 bg-term-900 text-neon-red"
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </div>
+                )}
                 <div className="mt-1 flex gap-2">
                   <button onClick={send} disabled={busy} className="btn btn-primary py-1 text-xs">
                     {busy ? '…' : 'send'}
                   </button>
+                  <button
+                    onClick={() => fileRef.current?.click()}
+                    className="btn btn-ghost py-1 text-xs"
+                    title="attach photo"
+                  >
+                    <Icon name="image" size={13} />
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) setImage({ file: f, preview: URL.createObjectURL(f) })
+                    }}
+                  />
                   <button onClick={() => setReplying(false)} className="btn btn-ghost py-1 text-xs">
                     cancel
                   </button>

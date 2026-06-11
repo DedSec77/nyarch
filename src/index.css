@@ -5,6 +5,21 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* Default theme palette as R G B channel triples (overridden live by the theme system) */
+    --term-950: 11 11 13;
+    --term-900: 21 21 23;
+    --term-850: 27 27 29;
+    --term-800: 33 33 36;
+    --term-750: 38 38 41;
+    --term-700: 43 43 46;
+    --neon-green: 0 255 156;
+    --neon-cyan: 34 211 238;
+    --neon-magenta: 255 47 185;
+    --neon-amber: 255 176 0;
+    --neon-red: 255 59 92;
+    --ink: 230 230 233;
+    --ink-dim: 154 154 163;
+    --ink-faint: 92 92 102;
   }
 
   * {

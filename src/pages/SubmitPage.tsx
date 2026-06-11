@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, BUCKET_POSTS } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { uploadImage } from '@/lib/utils'
+import { Icon } from '@/components/ui/Icon'
 import type { Category } from '@/types'
 
 export function SubmitPage() {
@@ -42,7 +43,7 @@ export function SubmitPage() {
     if (file) {
       const { url, error } = await uploadImage(BUCKET_POSTS, user.id, file)
       if (error) {
-        setError('Не удалось загрузить изображение: ' + error)
+        setError('Failed to upload image: ' + error)
         setBusy(false)
         return
       }
@@ -86,7 +87,7 @@ export function SubmitPage() {
             >
               {cats.map((c) => (
                 <option key={c.id} value={c.id} className="bg-term-850">
-                  {c.icon} {c.name}
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -100,23 +101,23 @@ export function SubmitPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="input"
-              placeholder="О чём пост?"
+              placeholder="What's the post about?"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-ink-dim">$ body (markdown-ish текст)</label>
+            <label className="mb-1 block text-xs text-ink-dim">$ body (markdown-ish text)</label>
             <textarea
               rows={8}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               className="input resize-y font-mono"
-              placeholder="Опишите подробно…&#10;&#10;```code тоже можно```"
+              placeholder="Describe it in detail…&#10;&#10;```code blocks work too```"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-ink-dim">$ attach image (опционально)</label>
+            <label className="mb-1 block text-xs text-ink-dim">$ attach image (optional)</label>
             <input
               type="file"
               accept="image/*"
@@ -132,15 +133,19 @@ export function SubmitPage() {
                     setFile(null)
                     setPreview(null)
                   }}
-                  className="absolute -right-2 -top-2 rounded-full border border-neon-red/50 bg-term-900 px-1.5 text-xs text-neon-red"
+                  className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border border-neon-red/50 bg-term-900 text-neon-red"
                 >
-                  ✕
+                  <Icon name="close" size={12} />
                 </button>
               </div>
             )}
           </div>
 
-          {error && <p className="text-sm text-neon-red">✗ {error}</p>}
+          {error && (
+            <p className="flex items-center gap-1.5 text-sm text-neon-red">
+              <Icon name="close" size={14} /> {error}
+            </p>
+          )}
 
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className="btn btn-primary">

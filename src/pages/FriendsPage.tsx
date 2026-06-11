@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Friendship, Profile } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { getOrCreateConversation } from '@/lib/api'
 
@@ -117,7 +118,7 @@ export function FriendsPage() {
               {results.map((p) => (
                 <Row key={p.id} p={p}>
                   <button onClick={() => dm(p.id)} className="btn btn-ghost py-1 text-xs">
-                    ✉
+                    <Icon name="mail" size={13} />
                   </button>
                   <Link to={`/u/${p.username}`} className="btn btn-primary py-1 text-xs">
                     view
@@ -139,10 +140,10 @@ export function FriendsPage() {
             {incoming.map((f) => (
               <Row key={f.id} p={f.other}>
                 <button onClick={() => accept(f.id)} className="btn btn-primary py-1 text-xs">
-                  ✓ accept
+                  <Icon name="check" size={13} /> accept
                 </button>
                 <button onClick={() => remove(f.id)} className="btn btn-danger py-1 text-xs">
-                  ✕
+                  <Icon name="close" size={13} />
                 </button>
               </Row>
             ))}
@@ -157,12 +158,12 @@ export function FriendsPage() {
         </div>
         <div className="space-y-2 p-3">
           {friends.length === 0 ? (
-            <p className="py-6 text-center text-sm text-ink-faint">Пока нет друзей. Найдите кого-нибудь выше ↑</p>
+            <p className="py-6 text-center text-sm text-ink-faint">No friends yet. Find someone above.</p>
           ) : (
             friends.map((f) => (
               <Row key={f.id} p={f.other}>
                 <button onClick={() => dm(f.other.id)} className="btn btn-ghost py-1 text-xs">
-                  ✉ msg
+                  <Icon name="mail" size={13} /> msg
                 </button>
                 <button onClick={() => remove(f.id)} className="btn btn-danger py-1 text-xs">
                   remove
@@ -182,7 +183,9 @@ export function FriendsPage() {
           <div className="space-y-2 p-3">
             {outgoing.map((f) => (
               <Row key={f.id} p={f.other}>
-                <span className="px-2 text-xs text-ink-faint">⌛ pending</span>
+                <span className="flex items-center gap-1 px-2 text-xs text-ink-faint">
+                  <Icon name="clock" size={12} /> pending
+                </span>
                 <button onClick={() => remove(f.id)} className="btn btn-ghost py-1 text-xs">
                   cancel
                 </button>

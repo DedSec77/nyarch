@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { Logo } from '@/components/ui/Logo'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 
 export function Navbar() {
   const { profile, signOut } = useAuth()
@@ -42,11 +43,11 @@ export function Navbar() {
           {profile ? (
             <>
               <Link to="/messages" className="btn btn-ghost px-2.5" title="messages">
-                <span className="text-neon-cyan">✉</span>
+                <Icon name="mail" size={15} className="text-neon-cyan" />
                 <span className="hidden md:inline">msg</span>
               </Link>
               <Link to="/submit" className="btn btn-primary px-2.5">
-                <span>+</span>
+                <Icon name="plus" size={15} />
                 <span className="hidden md:inline">post</span>
               </Link>
               <div className="relative">
@@ -56,7 +57,7 @@ export function Navbar() {
                 >
                   <Avatar src={profile.avatar_url} name={profile.display_name} size={26} />
                   <span className="hidden text-sm text-ink-dim md:inline">@{profile.username}</span>
-                  <span className="text-ink-faint">▾</span>
+                  <Icon name="chevron-down" size={14} className="text-ink-faint" />
                 </button>
                 {menu && (
                   <>
@@ -75,6 +76,13 @@ export function Navbar() {
                         className="block rounded px-3 py-2 text-sm text-ink-dim hover:bg-term-800 hover:text-ink"
                       >
                         ~/friends
+                      </Link>
+                      <Link
+                        to="/themes"
+                        onClick={() => setMenu(false)}
+                        className="block rounded px-3 py-2 text-sm text-ink-dim hover:bg-term-800 hover:text-ink"
+                      >
+                        ~/themes
                       </Link>
                       <Link
                         to="/settings"

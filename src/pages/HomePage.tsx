@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { PostCard } from '@/components/forum/PostCard'
+import { Icon } from '@/components/ui/Icon'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { usePosts, type SortMode } from '@/hooks/usePosts'
 
@@ -59,20 +60,22 @@ export function HomePage() {
 
         {query && (
           <div className="mb-3 text-sm text-ink-dim">
-            grep "<span className="text-neon-green">{query}</span>" → {filtered.length} результат(ов)
+            grep "<span className="text-neon-green">{query}</span>" → {filtered.length} result(s)
           </div>
         )}
 
         {loading ? (
           <FullSpinner label="fetching posts" />
         ) : error ? (
-          <div className="panel p-6 text-center text-sm text-neon-red">✗ {error}</div>
+          <div className="panel flex items-center justify-center gap-1.5 p-6 text-center text-sm text-neon-red">
+            <Icon name="close" size={14} /> {error}
+          </div>
         ) : filtered.length === 0 ? (
           <div className="panel p-10 text-center">
             <p className="text-ink-dim">
               <span className="text-neon-green">$</span> ls posts/ → empty
             </p>
-            <p className="mt-2 text-sm text-ink-faint">Здесь пока пусто. Создайте первый пост!</p>
+            <p className="mt-2 text-sm text-ink-faint">Nothing here yet. Create the first post!</p>
           </div>
         ) : (
           <div className="space-y-3">

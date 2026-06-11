@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { mapPost, type RawPostRow } from '@/hooks/usePosts'
 import type { Post, Profile, Friendship } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { PostCard } from '@/components/forum/PostCard'
 import { getOrCreateConversation } from '@/lib/api'
@@ -129,14 +130,14 @@ export function ProfilePage() {
       </div>
     )
 
-  // Цвета для анимированной полосы: берём из баннера, иначе — акцент от ника.
+  // Colors for the animated seam: taken from the banner, else an accent from the handle.
   const seamColors =
     palette && palette.length >= 2
       ? palette
       : palette && palette.length === 1
         ? [palette[0], accentFor(profile.username)]
         : [accentFor(profile.username), accentFor(profile.display_name || profile.username)]
-  // замкнутый градиент (повторяем первый цвет в конце — бесшовная анимация)
+  // looped gradient (repeat the first color at the end for seamless animation)
   const seamGradient = `linear-gradient(90deg, ${[...seamColors, seamColors[0]].join(', ')})`
 
   return (
@@ -151,9 +152,9 @@ export function ProfilePage() {
               : undefined
           }
         >
-          {/* плавное затухание баннера в фон панели */}
+          {/* smooth banner fade into the panel background */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-term-900 via-term-900/55 to-transparent" />
-          {/* анимированная полоса стыка: цвета взяты из баннера/гифки, плавно переливаются */}
+          {/* animated seam bar: colors taken from the banner/gif, gently shifting */}
           <div
             className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-seam-shift"
             style={{ backgroundImage: seamGradient, backgroundSize: '200% 100%' }}
@@ -174,51 +175,57 @@ export function ProfilePage() {
           {profile.bio && <p className="mt-3 whitespace-pre-wrap text-sm text-ink-dim">{profile.bio}</p>}
 
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-faint">
-            <span>📅 joined {timeAgo(profile.created_at)} ago</span>
-            <span>· 👥 {friendCount} friends</span>
-            <span>· 📝 {posts.length} posts</span>
+            <span className="flex items-center gap-1">
+              <Icon name="calendar" size={13} /> joined {timeAgo(profile.created_at)} ago
+            </span>
+            <span className="flex items-center gap-1">
+              <Icon name="users" size={13} /> {friendCount} friends
+            </span>
+            <span className="flex items-center gap-1">
+              <Icon name="note" size={13} /> {posts.length} posts
+            </span>
           </div>
 
           {/* actions */}
           <div className="mt-4 flex flex-wrap gap-2">
             {friendState === 'self' && (
               <Link to="/settings" className="btn btn-ghost">
-                ✎ edit profile
+                <Icon name="edit" size={14} /> edit profile
               </Link>
             )}
             {friendState === 'none' && user && (
               <button onClick={addFriend} className="btn btn-primary">
-                + add friend
+                <Icon name="plus" size={14} /> add friend
               </button>
             )}
             {friendState === 'pending_out' && (
               <button onClick={removeFriend} className="btn btn-ghost">
-                ⌛ request sent (cancel)
+                <Icon name="clock" size={14} /> request sent (cancel)
               </button>
             )}
             {friendState === 'pending_in' && (
               <>
                 <button onClick={acceptFriend} className="btn btn-primary">
-                  ✓ accept
+                  <Icon name="check" size={14} /> accept
                 </button>
                 <button onClick={removeFriend} className="btn btn-danger">
-                  ✕ decline
+                  <Icon name="close" size={14} /> decline
                 </button>
               </>
             )}
             {friendState === 'friends' && (
               <button onClick={removeFriend} className="btn btn-ghost">
-                ✓ friends (remove)
+                <Icon name="check" size={14} /> friends (remove)
               </button>
             )}
             {user && friendState !== 'self' && (
               <button onClick={message} className="btn btn-ghost">
-                ✉ message
+                <Icon name="mail" size={14} /> message
               </button>
             )}
             {!user && (
               <Link to="/login" className="btn btn-ghost">
-                войдите для действий
+                log in to interact
               </Link>
             )}
           </div>
@@ -232,7 +239,7 @@ export function ProfilePage() {
         </div>
         <div className="space-y-3 p-3">
           {posts.length === 0 ? (
-            <p className="py-6 text-center text-sm text-ink-faint">Пока нет постов.</p>
+            <p className="py-6 text-center text-sm text-ink-faint">No posts yet.</p>
           ) : (
             posts.map((p) => <PostCard key={p.id} post={p} onVote={applyVote} />)
           )}

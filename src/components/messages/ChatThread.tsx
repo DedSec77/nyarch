@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMessages } from '@/hooks/useMessages'
 import type { Conversation, Message } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { GifPicker } from '@/components/ui/GifPicker'
 import { uploadImage, timeAgo, classNames } from '@/lib/utils'
@@ -91,8 +92,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
         {loading ? (
           <FullSpinner label="messages" />
         ) : messages.length === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-faint">
-            <span className="text-neon-green">$</span> echo "Скажите привет 👋"
+          <p className="flex items-center justify-center gap-1.5 py-10 text-center text-sm text-ink-faint">
+            <span className="text-neon-green">$</span> echo "say hi"
+            <Icon name="wave" size={15} />
           </p>
         ) : (
           messages.map((m) => {
@@ -132,9 +134,9 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
             <img src={pendingImage.preview} alt="" className="max-h-28 rounded-md border border-term-700" />
             <button
               onClick={() => setPendingImage(null)}
-              className="absolute -right-2 -top-2 rounded-full border border-neon-red/50 bg-term-900 px-1.5 text-xs text-neon-red"
+              className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border border-neon-red/50 bg-term-900 text-neon-red"
             >
-              ✕
+              <Icon name="close" size={12} />
             </button>
           </div>
         )}
@@ -144,7 +146,7 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
             className="btn btn-ghost px-2 py-2"
             title="attach photo"
           >
-            🖼
+            <Icon name="image" size={16} />
           </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickImage} />
 
@@ -170,10 +172,10 @@ export function ChatThread({ conversation }: { conversation: Conversation }) {
               }
             }}
             className="input max-h-32 flex-1 resize-none py-2"
-            placeholder="введите сообщение… (Enter — отправить)"
+            placeholder="type a message… (Enter to send)"
           />
-          <button onClick={sendText} disabled={sending} className="btn btn-primary px-3 py-2">
-            ▶
+          <button onClick={sendText} disabled={sending} className="btn btn-primary px-3 py-2" title="send">
+            <Icon name="send" size={16} />
           </button>
         </div>
       </div>

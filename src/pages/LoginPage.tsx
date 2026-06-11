@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Logo } from '@/components/ui/Logo'
+import { Icon } from '@/components/ui/Icon'
 
 export function LoginPage() {
   const { signIn, signUp, user } = useAuth()
@@ -29,7 +30,7 @@ export function LoginPage() {
       return
     }
     if (mode === 'signup') {
-      setInfo('Аккаунт создан. Если включено подтверждение email — проверьте почту, иначе входите.')
+      setInfo('Account created. If email confirmation is on, check your inbox; otherwise log in.')
       setMode('login')
       return
     }
@@ -45,7 +46,7 @@ export function LoginPage() {
         <h1 className="font-mono text-2xl font-extrabold">
           ny<span className="text-neon-green">arch</span>
         </h1>
-        <p className="text-sm text-ink-dim">терминальный IT-форум</p>
+        <p className="text-sm text-ink-dim">a terminal IT forum</p>
       </div>
 
       <div className="panel">
@@ -80,15 +81,23 @@ export function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-sm text-neon-red">✗ {error}</p>}
-          {info && <p className="text-sm text-neon-green">✓ {info}</p>}
+          {error && (
+            <p className="flex items-center gap-1.5 text-sm text-neon-red">
+              <Icon name="close" size={14} /> {error}
+            </p>
+          )}
+          {info && (
+            <p className="flex items-start gap-1.5 text-sm text-neon-green">
+              <Icon name="check" size={14} className="mt-0.5 shrink-0" /> {info}
+            </p>
+          )}
 
           <button type="submit" disabled={busy} className="btn btn-primary w-full">
             {busy ? 'processing…' : mode === 'login' ? './login' : './register'}
           </button>
         </form>
         <div className="border-t border-term-700/60 px-4 py-3 text-center text-sm text-ink-dim">
-          {mode === 'login' ? 'нет аккаунта?' : 'уже есть аккаунт?'}{' '}
+          {mode === 'login' ? 'no account?' : 'already have an account?'}{' '}
           <button
             onClick={() => {
               setMode((m) => (m === 'login' ? 'signup' : 'login'))

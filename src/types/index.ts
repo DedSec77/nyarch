@@ -42,6 +42,7 @@ export interface Comment {
   author_id: string
   parent_id: string | null
   body: string
+  image_url: string | null
   created_at: string
   author?: Profile
   score?: number

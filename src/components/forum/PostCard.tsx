@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Post } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon, categoryIcon } from '@/components/ui/Icon'
 import { VoteControl } from '@/components/ui/VoteControl'
 import { timeAgo } from '@/lib/utils'
 import { castVote } from '@/lib/api'
@@ -38,7 +39,7 @@ export function PostCard({ post, onVote }: PostCardProps) {
             className="chip hover:border-term-700"
             style={{ color: post.category?.color }}
           >
-            <span>{post.category?.icon}</span>
+            <Icon name={categoryIcon(post.category?.slug)} size={12} />
             {post.category?.name}
           </Link>
           <span>·</span>
@@ -71,7 +72,7 @@ export function PostCard({ post, onVote }: PostCardProps) {
 
         <div className="mt-2 flex items-center gap-3 text-xs text-ink-faint">
           <Link to={`/post/${post.id}`} className="flex items-center gap-1.5 hover:text-neon-cyan">
-            <span>💬</span> {post.comment_count ?? 0} comments
+            <Icon name="comment" size={14} /> {post.comment_count ?? 0} comments
           </Link>
         </div>
       </div>

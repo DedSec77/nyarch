@@ -108,8 +108,11 @@ create table if not exists public.comments (
   post_id    uuid not null references public.posts(id) on delete cascade,
   author_id  uuid not null references public.profiles(id) on delete cascade,
   parent_id  uuid references public.comments(id) on delete cascade,
-  body       text not null check (char_length(body) between 1 and 5000),
-  created_at timestamptz not null default now()
+  body       text check (char_length(body) <= 5000),
+  image_url  text,
+  created_at timestamptz not null default now(),
+  -- a comment must have text and/or an image
+  check (coalesce(nullif(btrim(body), ''), null) is not null or image_url is not null)
 );
 
 alter table public.comments enable row level security;
@@ -248,13 +251,14 @@ alter publication supabase_realtime add table public.messages;
 -- ════════════════════════════════════════════════════════════
 --  SEED CATEGORIES
 -- ════════════════════════════════════════════════════════════
+-- icon column stores a slug-based key; the UI maps it to an SVG icon
 insert into public.categories (slug, name, description, icon, color) values
-  ('programming', 'Programming',  'Языки, алгоритмы, паттерны, code review',        '{}', '#00ff9c'),
-  ('linux',       'Linux',        'Дистрибутивы, ядро, конфиги, dotfiles',          '🐧', '#ffb000'),
-  ('electronics', 'Electronics',  'Микроконтроллеры, схемы, пайка, PCB',            '⚡', '#22d3ee'),
-  ('devops',      'DevOps',       'CI/CD, контейнеры, k8s, инфраструктура',         '⚙',  '#ff2fb9'),
-  ('security',    'Security',     'Пентест, криптография, OSINT, CTF',              '🛡', '#ff3b5c'),
-  ('hardware',    'Hardware',     'Железо, сборки, оверклокинг, ремонт',            '🔧', '#9a9aa3'),
-  ('web',         'Web Dev',      'Frontend, backend, API, фреймворки',             '🌐', '#00ff9c'),
-  ('ai-ml',       'AI / ML',      'Нейросети, LLM, датасеты, инференс',             '🧠', '#22d3ee')
+  ('programming', 'Programming',  'Languages, algorithms, patterns, code review',  'code',     '#00ff9c'),
+  ('linux',       'Linux',        'Distros, kernel, configs, dotfiles',            'terminal', '#ffb000'),
+  ('electronics', 'Electronics',  'Microcontrollers, circuits, soldering, PCB',    'chip',     '#22d3ee'),
+  ('devops',      'DevOps',       'CI/CD, containers, k8s, infrastructure',        'gear',     '#ff2fb9'),
+  ('security',    'Security',     'Pentest, cryptography, OSINT, CTF',             'shield',   '#ff3b5c'),
+  ('hardware',    'Hardware',     'Hardware, builds, overclocking, repair',        'wrench',   '#9a9aa3'),
+  ('web',         'Web Dev',      'Frontend, backend, API, frameworks',            'globe',    '#00ff9c'),
+  ('ai-ml',       'AI / ML',      'Neural nets, LLMs, datasets, inference',        'cpu',      '#22d3ee')
 on conflict (slug) do nothing;

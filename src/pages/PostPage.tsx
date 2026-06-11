@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '@/lib/supabase'
+import { supabase, BUCKET_COMMENTS } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { mapPost, type RawPostRow } from '@/hooks/usePosts'
 import type { Post, Comment as CommentType } from '@/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon, categoryIcon } from '@/components/ui/Icon'
 import { VoteControl } from '@/components/ui/VoteControl'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { Comment } from '@/components/forum/Comment'
-import { timeAgo } from '@/lib/utils'
+import { timeAgo, uploadImage } from '@/lib/utils'
 import { castVote } from '@/lib/api'
 
 interface RawComment {
@@ -16,7 +17,8 @@ interface RawComment {
   post_id: string
   author_id: string
   parent_id: string | null
-  body: string
+  body: string | null
+  image_url: string | null
   created_at: string
   author_username: string
   author_display_name: string
@@ -34,7 +36,8 @@ function buildTree(rows: RawComment[]): CommentType[] {
       post_id: r.post_id,
       author_id: r.author_id,
       parent_id: r.parent_id,
-      body: r.body,
+      body: r.body ?? '',
+      image_url: r.image_url,
       created_at: r.created_at,
       score: Number(r.score),
       my_vote: (r.my_vote as -1 | 0 | 1) ?? 0,
@@ -67,6 +70,8 @@ export function PostPage() {
   const [loading, setLoading] = useState(true)
   const [newComment, setNewComment] = useState('')
   const [busy, setBusy] = useState(false)
+  const [commentImage, setCommentImage] = useState<{ file: File; preview: string } | null>(null)
+  const commentFileRef = useRef<HTMLInputElement>(null)
 
   const loadComments = useCallback(async () => {
     if (!id) return
@@ -108,23 +113,31 @@ export function PostPage() {
     })
   }
 
-  async function addComment(parentId: string | null, body: string) {
+  async function addComment(parentId: string | null, body: string, imageFile?: File | null) {
     if (!user || !id) return
+    let imageUrl: string | null = null
+    if (imageFile) {
+      const { url } = await uploadImage(BUCKET_COMMENTS, user.id, imageFile)
+      imageUrl = url
+    }
+    if (!body.trim() && !imageUrl) return
     await supabase.from('comments').insert({
       post_id: id,
       author_id: user.id,
       parent_id: parentId,
-      body,
+      body: body.trim() || null,
+      image_url: imageUrl,
     })
     await loadComments()
   }
 
   async function submitTopLevel(e: React.FormEvent) {
     e.preventDefault()
-    if (!newComment.trim()) return
+    if (!newComment.trim() && !commentImage) return
     setBusy(true)
-    await addComment(null, newComment.trim())
+    await addComment(null, newComment, commentImage?.file ?? null)
     setNewComment('')
+    setCommentImage(null)
     setBusy(false)
   }
 
@@ -132,7 +145,7 @@ export function PostPage() {
   if (!post)
     return (
       <div className="panel mx-auto max-w-2xl p-8 text-center text-ink-dim">
-        Пост не найден. <Link to="/" className="link">← домой</Link>
+        Post not found. <Link to="/" className="link">← home</Link>
       </div>
     )
 
@@ -151,7 +164,7 @@ export function PostPage() {
         <div className="min-w-0 flex-1 p-4">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
             <Link to={`/?c=${post.category?.slug}`} className="chip" style={{ color: post.category?.color }}>
-              {post.category?.icon} {post.category?.name}
+              <Icon name={categoryIcon(post.category?.slug)} size={12} /> {post.category?.name}
             </Link>
             <span>·</span>
             <Link to={`/u/${post.author?.username}`} className="flex items-center gap-1.5 hover:text-ink">
@@ -162,7 +175,7 @@ export function PostPage() {
             {isAuthor && (
               <button
                 onClick={async () => {
-                  if (!confirm('Удалить пост?')) return
+                  if (!confirm('Delete this post?')) return
                   await supabase.from('posts').delete().eq('id', post.id)
                   navigate('/')
                 }}
@@ -200,13 +213,49 @@ export function PostPage() {
                 className="input resize-y"
                 placeholder="echo your thoughts…"
               />
-              <button type="submit" disabled={busy} className="btn btn-primary mt-2">
-                {busy ? 'posting…' : '> comment'}
-              </button>
+              {commentImage && (
+                <div className="relative mt-2 inline-block">
+                  <img
+                    src={commentImage.preview}
+                    alt=""
+                    className="max-h-40 rounded-md border border-term-700/60"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCommentImage(null)}
+                    className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border border-neon-red/50 bg-term-900 text-neon-red"
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                </div>
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                <button type="submit" disabled={busy} className="btn btn-primary">
+                  {busy ? 'posting…' : '> comment'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => commentFileRef.current?.click()}
+                  className="btn btn-ghost"
+                  title="attach photo"
+                >
+                  <Icon name="image" size={15} /> photo
+                </button>
+                <input
+                  ref={commentFileRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) setCommentImage({ file: f, preview: URL.createObjectURL(f) })
+                  }}
+                />
+              </div>
             </form>
           ) : (
             <p className="mb-4 text-sm text-ink-dim">
-              <Link to="/login" className="link">Войдите</Link>, чтобы комментировать.
+              <Link to="/login" className="link">Log in</Link> to comment.
             </p>
           )}
 

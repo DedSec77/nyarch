@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase, BUCKET_AVATARS, BUCKET_BANNERS } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTheme } from '@/contexts/ThemeContext'
 import { uploadImage } from '@/lib/utils'
 import { Avatar } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
 import { FullSpinner } from '@/components/ui/Spinner'
 
 export function SettingsPage() {
   const { user, profile, refreshProfile } = useAuth()
+  const { themes, active, setActive } = useTheme()
   const navigate = useNavigate()
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
@@ -52,7 +55,7 @@ export function SettingsPage() {
 
     const cleanUser = username.trim().toLowerCase()
     if (!/^[a-z0-9_]{3,20}$/.test(cleanUser)) {
-      setError('username: только a-z, 0-9, _, длина 3–20')
+      setError('username: only a-z, 0-9, _, length 3–20')
       setBusy(false)
       return
     }
@@ -70,7 +73,7 @@ export function SettingsPage() {
 
     setBusy(false)
     if (error) {
-      setError(error.message.includes('duplicate') ? 'Этот @username уже занят' : error.message)
+      setError(error.message.includes('duplicate') ? 'This @username is already taken' : error.message)
       return
     }
     await refreshProfile()
@@ -96,12 +99,14 @@ export function SettingsPage() {
                   : undefined
               }
             >
+              {/* fade the banner bottom into the background so the avatar isn't cut by a hard edge */}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-term-900 via-term-900/30 to-transparent" />
               <button
                 type="button"
                 onClick={() => bannerInput.current?.click()}
-                className="absolute right-2 top-2 btn btn-ghost py-1 text-xs"
+                className="btn btn-ghost absolute right-2 top-2 z-10 py-1 text-xs"
               >
-                ✎ banner
+                <Icon name="edit" size={13} /> banner
               </button>
               <input
                 ref={bannerInput}
@@ -111,8 +116,12 @@ export function SettingsPage() {
                 onChange={(e) => e.target.files?.[0] && handleUpload('banner', e.target.files[0])}
               />
             </div>
-            <div className="flex items-end gap-3 p-3">
-              <button type="button" onClick={() => avatarInput.current?.click()} className="-mt-10 rounded-lg border-2 border-term-900">
+            <div className="relative z-10 flex items-end gap-3 px-3 pb-3">
+              <button
+                type="button"
+                onClick={() => avatarInput.current?.click()}
+                className="-mt-8 rounded-lg border-2 border-term-900 bg-term-900"
+              >
                 <Avatar src={avatarUrl} name={displayName || 'a'} size={72} />
               </button>
               <input
@@ -127,19 +136,19 @@ export function SettingsPage() {
                 onClick={() => avatarInput.current?.click()}
                 className="btn btn-ghost py-1 text-xs"
               >
-                ✎ avatar
+                <Icon name="edit" size={13} /> avatar
               </button>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-ink-dim">$ display_name (ник)</label>
+            <label className="mb-1 block text-xs text-ink-dim">$ display_name</label>
             <input
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={40}
               className="input"
-              placeholder="Твоё имя"
+              placeholder="Your name"
             />
           </div>
 
@@ -155,24 +164,69 @@ export function SettingsPage() {
                 placeholder="example"
               />
             </div>
-            <p className="mt-1 text-xs text-ink-faint">a-z, 0-9, _ — длина 3–20</p>
+            <p className="mt-1 text-xs text-ink-faint">a-z, 0-9, _ — length 3–20</p>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-ink-dim">$ bio (описание)</label>
+            <label className="mb-1 block text-xs text-ink-dim">$ bio</label>
             <textarea
               rows={4}
               maxLength={500}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               className="input resize-y"
-              placeholder="// расскажи о себе"
+              placeholder="// tell us about yourself"
             />
             <p className="mt-1 text-right text-xs text-ink-faint">{bio.length}/500</p>
           </div>
 
-          {error && <p className="text-sm text-neon-red">✗ {error}</p>}
-          {ok && <p className="text-sm text-neon-green">✓ профиль сохранён</p>}
+          {/* theme picker */}
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="flex items-center gap-1.5 text-xs text-ink-dim">
+                <Icon name="palette" size={13} /> $ theme
+              </label>
+              <Link to="/themes" className="link text-xs">
+                open theme-store →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {themes.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActive(t.id)}
+                  className={`flex items-center gap-2 rounded-md border p-2 text-left transition-colors ${
+                    active.id === t.id
+                      ? 'border-neon-green/50 bg-term-800'
+                      : 'border-term-700 bg-term-850 hover:bg-term-800'
+                  }`}
+                >
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded"
+                    style={{ background: t.colors.term900 }}
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.colors.neonGreen }} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs text-ink">{t.name}</span>
+                  </span>
+                  {active.id === t.id && <Icon name="check" size={13} className="text-neon-green" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && (
+            <p className="flex items-center gap-1.5 text-sm text-neon-red">
+              <Icon name="close" size={14} /> {error}
+            </p>
+          )}
+          {ok && (
+            <p className="flex items-center gap-1.5 text-sm text-neon-green">
+              <Icon name="check" size={14} /> profile saved
+            </p>
+          )}
 
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className="btn btn-primary">

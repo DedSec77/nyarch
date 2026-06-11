@@ -4,27 +4,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        // User palette — darkest to lightest
+        // Palette is driven by CSS variables (channel triples) so themes can
+        // swap it live AND keep Tailwind opacity modifiers (e.g. /60) working.
         term: {
-          950: '#0b0b0d',
-          900: '#151517',
-          850: '#1b1b1d',
-          800: '#212124',
-          750: '#262629',
-          700: '#2b2b2e',
+          950: 'rgb(var(--term-950) / <alpha-value>)',
+          900: 'rgb(var(--term-900) / <alpha-value>)',
+          850: 'rgb(var(--term-850) / <alpha-value>)',
+          800: 'rgb(var(--term-800) / <alpha-value>)',
+          750: 'rgb(var(--term-750) / <alpha-value>)',
+          700: 'rgb(var(--term-700) / <alpha-value>)',
         },
-        // Cyberpunk accents (kept within a muted terminal vibe)
         neon: {
-          green: '#00ff9c',
-          cyan: '#22d3ee',
-          magenta: '#ff2fb9',
-          amber: '#ffb000',
-          red: '#ff3b5c',
+          green: 'rgb(var(--neon-green) / <alpha-value>)',
+          cyan: 'rgb(var(--neon-cyan) / <alpha-value>)',
+          magenta: 'rgb(var(--neon-magenta) / <alpha-value>)',
+          amber: 'rgb(var(--neon-amber) / <alpha-value>)',
+          red: 'rgb(var(--neon-red) / <alpha-value>)',
         },
         ink: {
-          DEFAULT: '#e6e6e9',
-          dim: '#9a9aa3',
-          faint: '#5c5c66',
+          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
+          dim: 'rgb(var(--ink-dim) / <alpha-value>)',
+          faint: 'rgb(var(--ink-faint) / <alpha-value>)',
         },
       },
       fontFamily: {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { Icon, categoryIcon } from '@/components/ui/Icon'
 import type { Category } from '@/types'
 
 export function Sidebar() {
@@ -40,7 +41,7 @@ export function Sidebar() {
                   : 'text-ink-dim hover:bg-term-800 hover:text-ink'
               }`}
             >
-              <span style={{ color: c.color }}>{c.icon}</span>
+              <Icon name={categoryIcon(c.slug)} size={14} style={{ color: c.color }} />
               <span className="flex-1 truncate">{c.name}</span>
               {typeof c.post_count === 'number' && (
                 <span className="text-xs text-ink-faint">{c.post_count}</span>
@@ -52,7 +53,7 @@ export function Sidebar() {
 
       <div className="panel mt-3 p-3 text-xs leading-relaxed text-ink-faint">
         <p className="text-ink-dim">// nyarch v1.0</p>
-        <p className="mt-1">терминальный форум об IT: код, linux, электроника и не только.</p>
+        <p className="mt-1">a terminal forum about IT: code, linux, electronics and more.</p>
         <p className="mt-2 text-neon-green/70">$ stay curious_</p>
       </div>
     </aside>

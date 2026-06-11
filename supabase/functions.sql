@@ -68,13 +68,13 @@ $$;
 -- Comments for a post with author + score + my vote
 create or replace function public.get_comments(p_post uuid)
 returns table (
-  id uuid, post_id uuid, author_id uuid, parent_id uuid, body text, created_at timestamptz,
+  id uuid, post_id uuid, author_id uuid, parent_id uuid, body text, image_url text, created_at timestamptz,
   author_username text, author_display_name text, author_avatar_url text,
   score bigint, my_vote int
 )
 language sql stable security definer set search_path = public as $$
   select
-    cm.id, cm.post_id, cm.author_id, cm.parent_id, cm.body, cm.created_at,
+    cm.id, cm.post_id, cm.author_id, cm.parent_id, cm.body, cm.image_url, cm.created_at,
     pr.username, pr.display_name, pr.avatar_url,
     coalesce((select sum(v.value) from votes v where v.comment_id = cm.id), 0),
     coalesce((select v.value from votes v where v.comment_id = cm.id and v.user_id = auth.uid()), 0)

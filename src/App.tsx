@@ -9,6 +9,7 @@ import { PostPage } from './pages/PostPage'
 import { SubmitPage } from './pages/SubmitPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ThemeStorePage } from './pages/ThemeStorePage'
 import { FriendsPage } from './pages/FriendsPage'
 import { MessagesPage } from './pages/MessagesPage'
 import type { ReactNode } from 'react'
@@ -48,6 +49,7 @@ export default function App() {
               </Protected>
             }
           />
+          <Route path="/themes" element={<ThemeStorePage />} />
           <Route
             path="/friends"
             element={
