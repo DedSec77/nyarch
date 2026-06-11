@@ -30,6 +30,8 @@ alter table public.comments
   check (nullif(btrim(body), '') is not null or image_url is not null);
 
 -- 2) update get_comments to return image_url --------------------------------
+-- the return type changes (adds image_url), so the old function must be dropped
+drop function if exists public.get_comments(uuid);
 create or replace function public.get_comments(p_post uuid)
 returns table (
   id uuid, post_id uuid, author_id uuid, parent_id uuid, body text, image_url text, created_at timestamptz,

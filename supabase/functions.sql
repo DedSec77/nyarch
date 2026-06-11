@@ -66,6 +66,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Comments for a post with author + score + my vote
+drop function if exists public.get_comments(uuid);
 create or replace function public.get_comments(p_post uuid)
 returns table (
   id uuid, post_id uuid, author_id uuid, parent_id uuid, body text, image_url text, created_at timestamptz,
