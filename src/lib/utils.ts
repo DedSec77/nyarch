@@ -42,6 +42,62 @@ export function initials(name: string): string {
   return name.trim().slice(0, 2).toUpperCase() || '??'
 }
 
+/**
+ * Извлекает несколько доминантных цветов из изображения/гифки (по текущему кадру).
+ * Работает через canvas; требует CORS-доступа (Supabase storage его отдаёт).
+ * Возвращает массив hex-цветов, отсортированных по частоте, или null при ошибке.
+ */
+export function extractPalette(url: string, count = 4): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const w = 48
+        const h = Math.max(1, Math.round((img.height / img.width) * w)) || 48
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })
+        if (!ctx) return resolve(null)
+        ctx.drawImage(img, 0, 0, w, h)
+        const { data } = ctx.getImageData(0, 0, w, h)
+        // бининг цветов в сетку 32, игнорируя прозрачные/почти-чёрные/почти-белые
+        const bins = new Map<string, { r: number; g: number; b: number; n: number }>()
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3]
+          if (a < 125) continue
+          const r = data[i],
+            g = data[i + 1],
+            b = data[i + 2]
+          const max = Math.max(r, g, b),
+            min = Math.min(r, g, b)
+          if (max < 28 || min > 232) continue // отбрасываем чёрное/белое
+          const key = `${r >> 5}-${g >> 5}-${b >> 5}`
+          const e = bins.get(key)
+          if (e) {
+            e.r += r
+            e.g += g
+            e.b += b
+            e.n++
+          } else bins.set(key, { r, g, b, n: 1 })
+        }
+        const sorted = [...bins.values()].sort((a, b) => b.n - a.n).slice(0, count)
+        if (!sorted.length) return resolve(null)
+        const toHex = (v: number) => Math.round(v).toString(16).padStart(2, '0')
+        const hexes = sorted.map(
+          (e) => `#${toHex(e.r / e.n)}${toHex(e.g / e.n)}${toHex(e.b / e.n)}`,
+        )
+        resolve(hexes)
+      } catch {
+        resolve(null)
+      }
+    }
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
+
 /** Upload a file to a bucket under <uid>/<random>.<ext>; returns public URL. */
 export async function uploadImage(
   bucket: string,

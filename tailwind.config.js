@@ -54,12 +54,17 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(4px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        'seam-shift': {
+          '0%': { backgroundPosition: '0% 50%' },
+          '100%': { backgroundPosition: '200% 50%' },
+        },
       },
       animation: {
         blink: 'blink 1s step-end infinite',
         flicker: 'flicker 4s linear infinite',
         scan: 'scan 6s linear infinite',
         'fade-in': 'fade-in 0.2s ease-out',
+        'seam-shift': 'seam-shift 6s linear infinite',
       },
     },
   },

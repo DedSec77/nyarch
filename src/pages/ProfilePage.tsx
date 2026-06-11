@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { FullSpinner } from '@/components/ui/Spinner'
 import { PostCard } from '@/components/forum/PostCard'
 import { getOrCreateConversation } from '@/lib/api'
-import { timeAgo } from '@/lib/utils'
+import { timeAgo, extractPalette, accentFor } from '@/lib/utils'
 
 type FriendUI = 'none' | 'pending_out' | 'pending_in' | 'friends' | 'self'
 
@@ -22,6 +22,7 @@ export function ProfilePage() {
   const [friendState, setFriendState] = useState<FriendUI>('none')
   const [friendRow, setFriendRow] = useState<Friendship | null>(null)
   const [friendCount, setFriendCount] = useState(0)
+  const [palette, setPalette] = useState<string[] | null>(null)
 
   const loadFriendState = useCallback(
     async (profileId: string) => {
@@ -64,6 +65,12 @@ export function ProfilePage() {
         .maybeSingle()
       const p = prof as Profile | null
       setProfile(p)
+      setPalette(null)
+      if (p?.banner_url) {
+        extractPalette(p.banner_url, 4).then((cols) => {
+          if (cols && cols.length) setPalette(cols)
+        })
+      }
       if (p) {
         const { data } = await supabase.rpc('get_user_posts', { p_username: username })
         setPosts(((data as RawPostRow[]) ?? []).map(mapPost))
@@ -122,6 +129,16 @@ export function ProfilePage() {
       </div>
     )
 
+  // Цвета для анимированной полосы: берём из баннера, иначе — акцент от ника.
+  const seamColors =
+    palette && palette.length >= 2
+      ? palette
+      : palette && palette.length === 1
+        ? [palette[0], accentFor(profile.username)]
+        : [accentFor(profile.username), accentFor(profile.display_name || profile.username)]
+  // замкнутый градиент (повторяем первый цвет в конце — бесшовная анимация)
+  const seamGradient = `linear-gradient(90deg, ${[...seamColors, seamColors[0]].join(', ')})`
+
   return (
     <div className="mx-auto max-w-3xl">
       <div className="panel overflow-hidden">
@@ -136,19 +153,15 @@ export function ProfilePage() {
         >
           {/* плавное затухание баннера в фон панели */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-term-900 via-term-900/55 to-transparent" />
-          {/* мягкое неоновое свечение по линии стыка */}
+          {/* анимированная полоса стыка: цвета взяты из баннера/гифки, плавно переливаются */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent, rgba(0,255,156,0.7) 30%, rgba(34,211,238,0.7) 70%, transparent)',
-              boxShadow: '0 0 12px 1px rgba(0,255,156,0.35), 0 0 22px 2px rgba(34,211,238,0.18)',
-            }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 animate-seam-shift"
+            style={{ backgroundImage: seamGradient, backgroundSize: '200% 100%' }}
           />
         </div>
 
         <div className="relative z-10 px-4 pb-4">
-          <div className="-mt-10 flex items-end gap-3">
+          <div className="-mt-8 flex items-end gap-3">
             <div className="rounded-lg border-2 border-term-900 bg-term-900">
               <Avatar src={profile.avatar_url} name={profile.display_name} size={80} />
             </div>
