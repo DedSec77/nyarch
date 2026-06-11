@@ -11,7 +11,11 @@ import { useAuth } from '@/contexts/AuthContext'
 interface CommentProps {
   comment: CommentType
   depth: number
-  onReply: (parentId: string, body: string, imageFile?: File | null) => Promise<void>
+  onReply: (
+    parentId: string,
+    body: string,
+    imageFile?: File | null,
+  ) => Promise<{ error: string | null } | void>
   onVoteLocal: (commentId: string, v: -1 | 1) => void
 }
 
@@ -34,11 +38,18 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
     castVote('comment', comment.id, v)
   }
 
+  const [err, setErr] = useState<string | null>(null)
+
   async function send() {
     if (!text.trim() && !image) return
     setBusy(true)
-    await onReply(comment.id, text, image?.file ?? null)
+    setErr(null)
+    const res = await onReply(comment.id, text, image?.file ?? null)
     setBusy(false)
+    if (res && res.error) {
+      setErr(res.error)
+      return
+    }
     setText('')
     setImage(null)
     setReplying(false)
@@ -139,6 +150,11 @@ export function Comment({ comment, depth, onReply, onVoteLocal }: CommentProps) 
                     cancel
                   </button>
                 </div>
+                {err && (
+                  <p className="mt-1 flex items-start gap-1 text-xs text-neon-red">
+                    <Icon name="close" size={12} className="mt-0.5 shrink-0" /> {err}
+                  </p>
+                )}
               </div>
             )}
 

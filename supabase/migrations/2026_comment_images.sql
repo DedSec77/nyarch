@@ -1,43 +1,35 @@
 -- ╔══════════════════════════════════════════════════════════════╗
 -- ║  nyarch migration — add image support to comments             ║
--- ║  Run this once in the Supabase SQL Editor if you created the   ║
--- ║  database before comment images existed.                       ║
+-- ║  Run this ONCE in the Supabase SQL Editor.                     ║
+-- ║  (Dashboard → SQL Editor → paste → Run)                        ║
 -- ╚══════════════════════════════════════════════════════════════╝
 
--- 1) allow image-only comments
-alter table public.comments
-  add column if not exists image_url text;
+-- 1) add image column + make body optional ----------------------------------
+alter table public.comments add column if not exists image_url text;
+alter table public.comments alter column body drop not null;
 
--- body becomes optional (was NOT NULL); keep the length cap
-alter table public.comments
-  alter column body drop not null;
-
--- replace the old length check with one that allows text and/or image
+-- drop every existing CHECK constraint on comments (names are auto-generated,
+-- so we discover them dynamically instead of guessing)
 do $$
+declare r record;
 begin
-  -- drop the legacy body length constraint if present (name may vary)
-  if exists (
-    select 1 from information_schema.constraint_column_usage
-    where table_name = 'comments' and column_name = 'body'
-  ) then
-    -- best effort: ignore if already gone
-    begin
-      alter table public.comments drop constraint if exists comments_body_check;
-    exception when others then null;
-    end;
-  end if;
+  for r in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.comments'::regclass and contype = 'c'
+  loop
+    execute format('alter table public.comments drop constraint %I', r.conname);
+  end loop;
 end$$;
 
+-- re-add: keep the length cap, and require text and/or an image
 alter table public.comments
-  add constraint comments_body_len check (char_length(body) <= 5000);
-
-alter table public.comments
-  drop constraint if exists comments_has_content;
+  add constraint comments_body_len check (body is null or char_length(body) <= 5000);
 alter table public.comments
   add constraint comments_has_content
-  check (coalesce(nullif(btrim(body), ''), null) is not null or image_url is not null);
+  check (nullif(btrim(body), '') is not null or image_url is not null);
 
--- 2) update get_comments to return image_url
+-- 2) update get_comments to return image_url --------------------------------
 create or replace function public.get_comments(p_post uuid)
 returns table (
   id uuid, post_id uuid, author_id uuid, parent_id uuid, body text, image_url text, created_at timestamptz,
@@ -56,14 +48,10 @@ language sql stable security definer set search_path = public as $$
   order by cm.created_at asc;
 $$;
 
--- 3) add the comment-images storage bucket + reuse existing policies
+-- 3) comment-images storage bucket + policies -------------------------------
 insert into storage.buckets (id, name, public)
 values ('comment-images', 'comment-images', true)
 on conflict (id) do nothing;
-
--- The existing nyarch storage policies already use an IN (...) list.
--- If your policies were created before this bucket existed, recreate them
--- to include 'comment-images' (see supabase/storage.sql for the full set):
 
 drop policy if exists "public read nyarch buckets" on storage.objects;
 create policy "public read nyarch buckets"
@@ -78,7 +66,7 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
--- 4) English category descriptions + slug-based icon keys (UI maps key -> SVG)
+-- 4) English category descriptions + slug-based icon keys (UI maps key->SVG) -
 update public.categories set description = 'Languages, algorithms, patterns, code review', icon = 'code'     where slug = 'programming';
 update public.categories set description = 'Distros, kernel, configs, dotfiles',           icon = 'terminal' where slug = 'linux';
 update public.categories set description = 'Microcontrollers, circuits, soldering, PCB',   icon = 'chip'     where slug = 'electronics';

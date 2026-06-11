@@ -71,6 +71,7 @@ export function PostPage() {
   const [newComment, setNewComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [commentImage, setCommentImage] = useState<{ file: File; preview: string } | null>(null)
+  const [commentError, setCommentError] = useState<string | null>(null)
   const commentFileRef = useRef<HTMLInputElement>(null)
 
   const loadComments = useCallback(async () => {
@@ -114,30 +115,44 @@ export function PostPage() {
   }
 
   async function addComment(parentId: string | null, body: string, imageFile?: File | null) {
-    if (!user || !id) return
+    if (!user || !id) return { error: 'not signed in' }
+    setCommentError(null)
     let imageUrl: string | null = null
     if (imageFile) {
-      const { url } = await uploadImage(BUCKET_COMMENTS, user.id, imageFile)
+      const { url, error: upErr } = await uploadImage(BUCKET_COMMENTS, user.id, imageFile)
+      if (upErr || !url) {
+        const msg = `image upload failed: ${upErr ?? 'unknown error'}`
+        setCommentError(msg)
+        return { error: msg }
+      }
       imageUrl = url
     }
-    if (!body.trim() && !imageUrl) return
-    await supabase.from('comments').insert({
+    if (!body.trim() && !imageUrl) return { error: 'empty comment' }
+    const { error } = await supabase.from('comments').insert({
       post_id: id,
       author_id: user.id,
       parent_id: parentId,
       body: body.trim() || null,
       image_url: imageUrl,
     })
+    if (error) {
+      console.error('comment insert failed:', error)
+      setCommentError(error.message)
+      return { error: error.message }
+    }
     await loadComments()
+    return { error: null }
   }
 
   async function submitTopLevel(e: React.FormEvent) {
     e.preventDefault()
     if (!newComment.trim() && !commentImage) return
     setBusy(true)
-    await addComment(null, newComment, commentImage?.file ?? null)
-    setNewComment('')
-    setCommentImage(null)
+    const res = await addComment(null, newComment, commentImage?.file ?? null)
+    if (!res?.error) {
+      setNewComment('')
+      setCommentImage(null)
+    }
     setBusy(false)
   }
 
@@ -252,6 +267,11 @@ export function PostPage() {
                   }}
                 />
               </div>
+              {commentError && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs text-neon-red">
+                  <Icon name="close" size={13} className="mt-0.5 shrink-0" /> {commentError}
+                </p>
+              )}
             </form>
           ) : (
             <p className="mb-4 text-sm text-ink-dim">
