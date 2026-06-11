@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
+import { useAuth } from '@/contexts/AuthContext'
+import { Logo } from '@/components/ui/Logo'
+
+export function LoginPage() {
+  const { signIn, signUp, user } = useAuth()
+  const navigate = useNavigate()
+  const loc = useLocation()
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  if (user) return <Navigate to="/" replace />
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setInfo(null)
+    setBusy(true)
+    const fn = mode === 'login' ? signIn : signUp
+    const { error } = await fn(email.trim(), password)
+    setBusy(false)
+    if (error) {
+      setError(error)
+      return
+    }
+    if (mode === 'signup') {
+      setInfo('Аккаунт создан. Если включено подтверждение email — проверьте почту, иначе входите.')
+      setMode('login')
+      return
+    }
+    const from = (loc.state as { from?: string })?.from || '/'
+    navigate(from, { replace: true })
+  }
+
+  return (
+    <div className="mx-auto mt-8 max-w-md sm:mt-16">
+      <div className="mb-6 flex flex-col items-center gap-3">
+        <Logo size={48} withText={false} />
+        <h1 className="font-mono text-2xl font-extrabold">
+          ny<span className="text-neon-green">arch</span>
+        </h1>
+        <p className="text-sm text-ink-dim">терминальный IT-форум</p>
+      </div>
+
+      <div className="panel">
+        <div className="panel-header">
+          <span className="tui-dots" />
+          <span>~/auth — {mode === 'login' ? 'sign in' : 'sign up'}</span>
+        </div>
+        <form onSubmit={submit} className="space-y-3 p-4">
+          <div>
+            <label className="mb-1 block text-xs text-ink-dim">$ email</label>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input"
+              placeholder="hacker@nyarch.dev"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-ink-dim">$ password</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input"
+              placeholder="••••••••"
+            />
+          </div>
+
+          {error && <p className="text-sm text-neon-red">✗ {error}</p>}
+          {info && <p className="text-sm text-neon-green">✓ {info}</p>}
+
+          <button type="submit" disabled={busy} className="btn btn-primary w-full">
+            {busy ? 'processing…' : mode === 'login' ? './login' : './register'}
+          </button>
+        </form>
+        <div className="border-t border-term-700/60 px-4 py-3 text-center text-sm text-ink-dim">
+          {mode === 'login' ? 'нет аккаунта?' : 'уже есть аккаунт?'}{' '}
+          <button
+            onClick={() => {
+              setMode((m) => (m === 'login' ? 'signup' : 'login'))
+              setError(null)
+              setInfo(null)
+            }}
+            className="link"
+          >
+            {mode === 'login' ? 'register →' : '← login'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
