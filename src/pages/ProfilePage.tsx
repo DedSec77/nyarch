@@ -134,10 +134,20 @@ export function ProfilePage() {
               : undefined
           }
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-term-900/90 to-transparent" />
+          {/* плавное затухание баннера в фон панели */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-term-900 via-term-900/55 to-transparent" />
+          {/* мягкое неоновое свечение по линии стыка */}
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent, rgba(0,255,156,0.7) 30%, rgba(34,211,238,0.7) 70%, transparent)',
+              boxShadow: '0 0 12px 1px rgba(0,255,156,0.35), 0 0 22px 2px rgba(34,211,238,0.18)',
+            }}
+          />
         </div>
 
-        <div className="px-4 pb-4">
+        <div className="relative z-10 px-4 pb-4">
           <div className="-mt-10 flex items-end gap-3">
             <div className="rounded-lg border-2 border-term-900 bg-term-900">
               <Avatar src={profile.avatar_url} name={profile.display_name} size={80} />
