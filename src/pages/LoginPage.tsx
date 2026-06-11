@@ -38,7 +38,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto mt-8 max-w-md sm:mt-16">
+    <div className="flex min-h-[70vh] w-full flex-col items-center justify-center px-2 py-8">
+      <div className="w-full max-w-sm">
       <div className="mb-6 flex flex-col items-center gap-3">
         <Logo size={48} withText={false} />
         <h1 className="font-mono text-2xl font-extrabold">
@@ -99,6 +100,7 @@ export function LoginPage() {
             {mode === 'login' ? 'register →' : '← login'}
           </button>
         </div>
+      </div>
       </div>
     </div>
   )
