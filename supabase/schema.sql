@@ -21,10 +21,13 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "profiles are public" on public.profiles;
 create policy "profiles are public" on public.profiles
   for select using (true);
+drop policy if exists "users insert own profile" on public.profiles;
 create policy "users insert own profile" on public.profiles
   for insert with check (auth.uid() = id);
+drop policy if exists "users update own profile" on public.profiles;
 create policy "users update own profile" on public.profiles
   for update using (auth.uid() = id);
 
@@ -72,6 +75,7 @@ create table if not exists public.categories (
 );
 
 alter table public.categories enable row level security;
+drop policy if exists "categories are public" on public.categories;
 create policy "categories are public" on public.categories for select using (true);
 
 -- ════════════════════════════════════════════════════════════
@@ -88,11 +92,15 @@ create table if not exists public.posts (
 );
 
 alter table public.posts enable row level security;
+drop policy if exists "posts are public" on public.posts;
 create policy "posts are public" on public.posts for select using (true);
+drop policy if exists "auth users create posts" on public.posts;
 create policy "auth users create posts" on public.posts
   for insert with check (auth.uid() = author_id);
+drop policy if exists "authors update own posts" on public.posts;
 create policy "authors update own posts" on public.posts
   for update using (auth.uid() = author_id);
+drop policy if exists "authors delete own posts" on public.posts;
 create policy "authors delete own posts" on public.posts
   for delete using (auth.uid() = author_id);
 
@@ -116,11 +124,15 @@ create table if not exists public.comments (
 );
 
 alter table public.comments enable row level security;
+drop policy if exists "comments are public" on public.comments;
 create policy "comments are public" on public.comments for select using (true);
+drop policy if exists "auth users create comments" on public.comments;
 create policy "auth users create comments" on public.comments
   for insert with check (auth.uid() = author_id);
+drop policy if exists "authors update own comments" on public.comments;
 create policy "authors update own comments" on public.comments
   for update using (auth.uid() = author_id);
+drop policy if exists "authors delete own comments" on public.comments;
 create policy "authors delete own comments" on public.comments
   for delete using (auth.uid() = author_id);
 
@@ -145,7 +157,9 @@ create unique index if not exists votes_comment_uniq
   on public.votes(user_id, comment_id) where comment_id is not null;
 
 alter table public.votes enable row level security;
+drop policy if exists "votes are public" on public.votes;
 create policy "votes are public" on public.votes for select using (true);
+drop policy if exists "users manage own votes" on public.votes;
 create policy "users manage own votes" on public.votes
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
@@ -163,12 +177,16 @@ create table if not exists public.friendships (
 );
 
 alter table public.friendships enable row level security;
+drop policy if exists "see own friendships" on public.friendships;
 create policy "see own friendships" on public.friendships
   for select using (auth.uid() = requester_id or auth.uid() = addressee_id);
+drop policy if exists "send friend requests" on public.friendships;
 create policy "send friend requests" on public.friendships
   for insert with check (auth.uid() = requester_id);
+drop policy if exists "respond to requests" on public.friendships;
 create policy "respond to requests" on public.friendships
   for update using (auth.uid() = addressee_id or auth.uid() = requester_id);
+drop policy if exists "remove friendship" on public.friendships;
 create policy "remove friendship" on public.friendships
   for delete using (auth.uid() = requester_id or auth.uid() = addressee_id);
 
@@ -186,8 +204,10 @@ create table if not exists public.conversations (
 );
 
 alter table public.conversations enable row level security;
+drop policy if exists "see own conversations" on public.conversations;
 create policy "see own conversations" on public.conversations
   for select using (auth.uid() = user_a or auth.uid() = user_b);
+drop policy if exists "create conversations" on public.conversations;
 create policy "create conversations" on public.conversations
   for insert with check (auth.uid() = user_a or auth.uid() = user_b);
 
@@ -203,6 +223,7 @@ create table if not exists public.messages (
 );
 
 alter table public.messages enable row level security;
+drop policy if exists "see messages in own conversations" on public.messages;
 create policy "see messages in own conversations" on public.messages
   for select using (
     exists (
@@ -211,6 +232,7 @@ create policy "see messages in own conversations" on public.messages
         and (c.user_a = auth.uid() or c.user_b = auth.uid())
     )
   );
+drop policy if exists "send messages in own conversations" on public.messages;
 create policy "send messages in own conversations" on public.messages
   for insert with check (
     auth.uid() = sender_id and exists (
