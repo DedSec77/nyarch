@@ -8,14 +8,9 @@ and real-time private messages with photos and GIFs (Giphy).
  >_  ny[arch]   a terminal forum about IT
 ```
 
-This repository contains two separate projects that share one Supabase backend:
-
-- **Web app** — the React/Vite single-page application (`src/`). Hosted online.
-- **Desktop client** — a native Tauri 2 wrapper (`src-tauri/`) for Linux and
-  Windows that talks to the same database. Android support is planned.
-
-Both connect to the same Supabase project, so accounts, posts and messages are
-shared across web and desktop.
+This is the **web app** (React + Vite SPA). A separate native desktop client
+for Linux and Windows lives in its own repository (`nyarch-client`) and connects
+to the same Supabase backend.
 
 ---
 
@@ -40,15 +35,10 @@ shared across web and desktop.
 - Frontend: React + Vite + TypeScript + Tailwind CSS
 - Backend: Supabase (PostgreSQL + Auth + Storage + Realtime), free tier
 - GIFs: Giphy
-- Desktop: Tauri 2 (Rust shell, system WebView)
 
 ---
 
-## Project 1: Web app
-
-The web app is the React/Vite SPA under `src/`.
-
-### Local development
+## Local development
 
 ```bash
 npm install
@@ -56,48 +46,23 @@ cp .env.example .env.local   # fill in your Supabase keys
 npm run dev                  # http://localhost:5173
 ```
 
-### Build
+## Build
 
 ```bash
 npm run build                # output in dist/
 npm run preview              # preview the production build locally
 ```
 
-### Hosting
+## Hosting
 
 The web app is a static SPA, so it runs on any static host or platform that
 builds a Vite project (build command `npm run build`, publish directory `dist`).
-Set the environment variables listed below in your host's dashboard. SPA
-fallback routing must point all unknown routes to `index.html`.
+Set the environment variables below in your host's dashboard. SPA fallback
+routing must point all unknown routes to `index.html`.
 
 ---
 
-## Project 2: Desktop client
-
-The desktop client wraps the same frontend in a native window using the system
-WebView (WebKitGTK on Linux, WebView2 on Windows). See `DESKTOP.md` for full
-details. Quick reference:
-
-```bash
-npm run desktop:dev          # native window with hot reload
-npm run desktop:build        # build installers into src-tauri/target/release/bundle/
-```
-
-Build output:
-
-- Linux: `.deb`, `.rpm`, and `.AppImage`. On Arch the binary at
-  `src-tauri/target/release/nyarch` runs directly without any package.
-- Windows: `.msi` and `.exe` (build on Windows or via the included GitHub
-  Actions workflow).
-
-The Supabase keys are baked into the build the same way as the web app, so make
-sure `.env.local` exists before building. Windows builds are produced by the
-`.github/workflows/desktop-release.yml` workflow; add the same environment
-variables as repository secrets.
-
----
-
-## Supabase backend (shared, free tier)
+## Supabase backend (free tier)
 
 1. Create a project at <https://supabase.com> (free tier).
 2. Open the SQL Editor and run, in order:
@@ -116,7 +81,7 @@ variables as repository secrets.
 
 The `anon` key is public by design; access is enforced by Row Level Security
 policies in the database, not by hiding the key. Never put the `service_role`
-(secret) key in the frontend or desktop client.
+(secret) key in the frontend.
 
 On the free tier the project sleeps after a week of inactivity; open the
 dashboard to wake it.
@@ -133,8 +98,7 @@ The GIF picker works out of the box on a public demo key. For your own:
 ## Environment variables
 
 Copy `.env.example` to `.env.local` for local development, and set the same
-variables in your host's dashboard and as GitHub Actions secrets for desktop
-builds.
+variables in your host's dashboard.
 
 | Key | Value |
 |-----|-------|
@@ -147,7 +111,7 @@ builds.
 ## Repository layout
 
 ```
-src/                       # web frontend (shared with desktop)
+src/
   components/
     forum/                 PostCard, Comment
     layout/                Navbar, Sidebar, ConfigBanner
@@ -158,14 +122,7 @@ src/                       # web frontend (shared with desktop)
   lib/                     supabase, api, giphy, themes, utils
   pages/                   Home, Login, Post, Submit, Profile, Settings, Friends, Messages, ThemeStore
   types/
-src-tauri/                 # desktop client (Tauri 2 Rust shell)
-  Cargo.toml
-  tauri.conf.json
-  src/                     main.rs, lib.rs
-  icons/                   generated app icons (desktop, mobile)
 supabase/                  schema.sql, functions.sql, storage.sql, migrations/
-.github/workflows/         desktop-release.yml (Windows + Linux installers)
-DESKTOP.md                 desktop build and release guide
 ```
 
 ---
